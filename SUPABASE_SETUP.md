@@ -1,40 +1,37 @@
-# Supabase setup
+﻿# Supabase setup
 
-This project is a static Vite site, not a Next.js app. It uses `@supabase/supabase-js` directly in the browser, with Supabase Auth and Row Level Security. The SSR cookie helpers from the Next.js example are not needed here.
+This project is a static Vite site with browser-side Supabase Auth and Row Level Security. The Next.js SSR helpers in the Supabase quickstart do not apply here.
 
-## 1. Install and configure
+## 1. Configure the public client
 
-```sh
-npm install
-```
-
-The local `.env.local` already contains the Supabase project URL and publishable key you supplied. It is ignored by Git. For Vercel, add these variables under **Project Settings → Environment Variables** for Production, Preview, and Development:
+Run `npm install`. The local `.env.local` contains the project URL and publishable key and is ignored by Git. Add these variables to Vercel for Production, Preview, and Development:
 
 ```text
 NEXT_PUBLIC_SUPABASE_URL=https://sinfmmjxhvgtfvkdtcwe.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-The publishable key is designed for client use. Never add a `service_role` or secret key to this site.
+The publishable key is intended for browser use. Never expose a Supabase secret key in the browser or commit it.
 
-## 2. Create the database and access policies
+## 2. Create the database
 
-In the Supabase SQL Editor, run [`supabase/schema.sql`](supabase/schema.sql). It creates the response table, admin membership table, timestamp trigger, Row Level Security policies, and Realtime publication entry.
+Run [`supabase/schema.sql`](supabase/schema.sql) in Supabase SQL Editor. It creates the response table, participant-only Row Level Security policies, timestamps, and rate limiting for admin code attempts.
 
-In **Authentication → Sign In / Providers**, enable anonymous sign-ins. Participants receive an anonymous Supabase Auth identity; RLS limits them to their own responses. The site asks for a username and consent before capturing inserted text. It saves drafts while typing and makes submitted answers immutable.
+In **Authentication > Sign In / Providers**, enable anonymous sign-ins. Participants use an anonymous Supabase Auth identity; RLS restricts browser access to their own responses. The site asks for a username and consent before capturing inserted text, saves drafts while typing, and makes submitted answers immutable.
 
-## 3. Create the admin account
+## 3. Configure the code-only admin page
 
-1. Create an admin user in **Authentication → Users** with an email and password.
-2. Copy that user's UUID.
-3. In the SQL Editor, add that account to the admin allowlist:
+The `/admin.html` page accepts the access code `1922`. The server checks the code and issues a short-lived, HTTP-only session cookie. The page then polls the protected responses endpoint every 2.5 seconds.
 
-```sql
-insert into public.response_admins (user_id)
-values ('PASTE-ADMIN-AUTH-USER-UUID-HERE');
+Set these server-only variables in Vercel Project Settings > Environment Variables for each environment:
+
+```text
+ADMIN_PASSKEY=1922
+ADMIN_SESSION_SECRET=<random secret with at least 32 bytes of entropy>
+SUPABASE_SECRET_KEY=sb_secret_...
 ```
 
-The admin page at `/admin.html` uses Supabase email/password sign-in. Only allowlisted accounts can query all responses or receive their Realtime updates. Do not rely on a hidden URL or a passkey stored in frontend code for admin security.
+Get the Supabase secret key from the project's API keys settings and add it directly to Vercel. Do not put it in browser code, `.env.example`, Git, or chat. The Vercel API functions use this key to read all responses and enforce login rate limits; browser sessions remain restricted to their own rows by RLS.
 
 ## 4. Run and deploy
 
@@ -43,4 +40,4 @@ npm run dev
 npm run build
 ```
 
-Push the source to GitHub; Vercel builds the Vite site. Redeploy after changing Vercel environment variables.
+Push to GitHub; Vercel builds the Vite site and deploys the `/api` functions. Redeploy after changing Vercel environment variables.

@@ -17,12 +17,11 @@
     <div class="eyebrow">Beyond the Walls · Private access</div>
     <header class="head"><h1>Response archive</h1><a href="/">Return to site ↗</a></header>
     <section class="panel gate" id="gate">
-      <h2>Admin sign in</h2>
-      <p>Use the administrator account you created in Supabase Auth.</p>
+      <h2>Enter access code</h2>
+      <p>Private response archive.</p>
       <form class="gate-form" id="loginForm">
-        <input id="email" type="email" autocomplete="username" placeholder="Admin email" required>
-        <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
-        <button id="loginButton" type="submit">Sign in</button>
+        <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Access code" required>
+        <button id="loginButton" type="submit">Unlock archive</button>
       </form>
       <div class="status" id="status" role="status" aria-live="polite"></div>
     </section>
@@ -31,6 +30,6 @@
       <div class="table-wrap"><table><thead><tr><th>Username</th><th>Timestamp</th><th>Question</th><th>Typed text · deletions omitted</th><th>Submitted answer</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No responses yet.</div></div>
     </section>
   </main>
-  <script type="module" src="/src/admin.js"></script>
+  <script type="module" src="/src/admin-code.js"></script>
 </body>
 </html>

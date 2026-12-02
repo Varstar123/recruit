@@ -21,35 +21,17 @@ create table if not exists public.responses (
   )
 );
 
-create table if not exists public.response_admins (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now()
-);
-
 alter table public.responses enable row level security;
-alter table public.response_admins enable row level security;
-revoke all on public.response_admins from anon, authenticated;
 grant select, insert, update on public.responses to authenticated;
 
-create or replace function public.is_response_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1 from public.response_admins
-    where user_id = (select auth.uid())
-  );
-$$;
-revoke all on function public.is_response_admin() from public, anon;
-grant execute on function public.is_response_admin() to authenticated;
-
+-- Remove objects from the earlier email-based admin setup if it was already applied.
 drop policy if exists "Participants and admins can read responses" on public.responses;
-create policy "Participants and admins can read responses"
+drop function if exists public.is_response_admin();
+drop table if exists public.response_admins;
+drop policy if exists "Participants can read their own responses" on public.responses;
+create policy "Participants can read their own responses"
 on public.responses for select to authenticated
-using ((select auth.uid()) = participant_id or (select public.is_response_admin()));
+using ((select auth.uid()) = participant_id);
 
 drop policy if exists "Participants can create their own drafts" on public.responses;
 create policy "Participants can create their own drafts"
@@ -101,3 +83,71 @@ begin
   end if;
 end;
 $$;
+
+-- Server-only login throttling for the code-protected admin API.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.admin_login_rate_limits (
+  ip_hash text primary key,
+  attempts integer not null default 0,
+  window_started_at timestamptz not null default now(),
+  blocked_until timestamptz
+);
+revoke all on private.admin_login_rate_limits from public, anon, authenticated;
+
+create or replace function public.consume_admin_login_attempt(p_ip_hash text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_row private.admin_login_rate_limits%rowtype;
+begin
+  insert into private.admin_login_rate_limits (ip_hash)
+  values (p_ip_hash)
+  on conflict (ip_hash) do nothing;
+
+  select * into current_row
+  from private.admin_login_rate_limits
+  where ip_hash = p_ip_hash
+  for update;
+
+  if current_row.blocked_until is not null and current_row.blocked_until > now() then
+    return false;
+  end if;
+
+  if current_row.window_started_at < now() - interval '15 minutes' then
+    update private.admin_login_rate_limits
+    set attempts = 1, window_started_at = now(), blocked_until = null
+    where ip_hash = p_ip_hash;
+    return true;
+  end if;
+
+  if current_row.attempts >= 8 then
+    update private.admin_login_rate_limits
+    set blocked_until = now() + interval '15 minutes'
+    where ip_hash = p_ip_hash;
+    return false;
+  end if;
+
+  update private.admin_login_rate_limits
+  set attempts = attempts + 1
+  where ip_hash = p_ip_hash;
+  return true;
+end;
+$$;
+
+create or replace function public.clear_admin_login_attempt(p_ip_hash text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from private.admin_login_rate_limits where ip_hash = p_ip_hash;
+$$;
+
+revoke all on function public.consume_admin_login_attempt(text) from public, anon, authenticated;
+revoke all on function public.clear_admin_login_attempt(text) from public, anon, authenticated;
+grant execute on function public.consume_admin_login_attempt(text) to service_role;
+grant execute on function public.clear_admin_login_attempt(text) to service_role;
