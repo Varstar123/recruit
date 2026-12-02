@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111311" />
+  <title>Beyond the Walls — An Attack on Titan Question</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--red:#a3423e;--red-light:#d37a70;--paper:#f1eee7;--mono:'DM Mono',monospace;--serif:'Playfair Display',serif}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101311;color:var(--paper);font-family:Manrope,sans-serif}
+    button,textarea{font:inherit}.page{position:relative;display:none;min-height:100vh;overflow:hidden}.page.active{display:grid}
+    .backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.8) brightness(.68)}
+    .shade{position:absolute;inset:0;background:linear-gradient(90deg,#090c0ce0 0%,#0b0d0d99 44%,#0b0d0d35 100%),linear-gradient(0deg,#0b0d0dc9,transparent 46%)}
+    .landing{place-items:center;padding:32px}.landing .backdrop{object-position:center 46%;filter:saturate(.8) brightness(.52)}.landing .shade{background:linear-gradient(90deg,#0b0e0ee8 0%,#0b0e0ea8 48%,#0b0e0e20 100%),linear-gradient(0deg,#0b0e0eb0,transparent 52%)}
+    .landing-content{position:relative;z-index:1;width:min(760px,90vw);margin-right:auto;margin-left:6vw;padding:clamp(28px,6vw,76px) 0;animation:rise .8s ease both}
+    .crest{font:10px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:#d5c3a0;display:flex;align-items:center;gap:13px}.crest:before{content:"";width:34px;height:1px;background:var(--red-light)}
+    .landing h1{font:500 clamp(42px,7.3vw,92px)/1.04 var(--serif);letter-spacing:-.045em;max-width:850px;margin:30px 0 22px;text-wrap:balance}.landing h1 em{font-weight:500;color:#dbb8a6}.landing-copy{font-size:15px;color:#e0dfd7b8;line-height:1.7;margin:0 0 34px;max-width:500px}
+    .start{display:inline-flex;align-items:center;gap:28px;padding:16px 22px;background:linear-gradient(135deg,#963a35,#642320);border:1px solid #cb7168;color:#fff3eb;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:inset 0 1px #ffffff25,0 10px 28px #0005;transition:transform .2s,background .2s}.start:hover{transform:translateY(-2px);background:linear-gradient(135deg,#ad4b43,#752c27)}.start span{font-size:18px;line-height:10px}
+    .privacy{margin:24px 0 0;max-width:470px;color:#d6d6cf9c;font:10px/1.6 var(--mono);letter-spacing:.025em}
+    .question-page{place-items:stretch;padding:clamp(22px,5vw,64px)}.question-page .backdrop{object-position:center 42%;filter:saturate(.86) brightness(.83)}.question-page .shade{background:linear-gradient(180deg,#090b0b18 10%,transparent 35%,#090c0c40 100%),linear-gradient(90deg,#0a0d0d2b,transparent 52%,#090d0d29)}
+    .question-ui{position:relative;z-index:1;display:grid;place-items:center;width:min(100%,1200px);min-height:calc(100vh - clamp(44px,10vw,128px));margin:auto}
+    .question-head{display:flex;justify-content:space-between;align-items:center;font:10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#f1eee7bb;text-shadow:0 2px 10px #000}.question-head span:last-child{color:#e9c0ac}
+    .exchange{display:grid;grid-template-columns:minmax(200px,350px) minmax(270px,370px);justify-content:space-between;align-items:center;gap:24px;margin:0 2%}
+    .question-card,.answer-card{background:#111311e8;border:1px solid var(--red);outline:1px solid #d37a7040;outline-offset:4px;box-shadow:0 14px 35px #0006;backdrop-filter:blur(5px)}
+    .question-card{padding:21px 23px;justify-self:start}.kicker{font:10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--red-light);margin:0 0 12px}.question-text{font:500 clamp(22px,2.5vw,34px)/1.2 var(--serif);margin:0;letter-spacing:-.02em}
+    .answer-card{padding:18px}.answer-card label{display:block;font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#e3ddd2;margin-bottom:11px}
+    textarea{display:block;width:100%;min-height:104px;resize:vertical;border:1px solid #a3423e99;background:#090b0be8;color:#f3f2ea;padding:12px 13px;font:14px/1.6 Manrope,sans-serif;outline:none;transition:border .2s}textarea::placeholder{color:#ffffff70}textarea:focus{border-color:var(--red-light)}textarea:read-only{color:#d4d0c7;resize:none}
+    .submit-row{display:flex;justify-content:flex-end;margin-top:12px}.submit{border:1px solid var(--red-light);background:linear-gradient(135deg,#913b35,#5c211f);color:#fff1e9;padding:11px 15px;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;box-shadow:inset 0 1px #ffffff20;transition:transform .2s,background .2s}.submit:hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(135deg,#aa4b43,#702925)}.submit:disabled{cursor:default;background:#383a36;border-color:#64645d;color:#e1ded5}
+    .question-bottom{display:flex;align-items:end;justify-content:space-between;gap:18px;color:#f1eee7b5;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 10px #000}.turn{color:#e9c0ac}
+    .status{position:absolute;z-index:3;inset:0;display:none;place-items:center;padding:24px;background:#080a0ada;backdrop-filter:blur(5px);text-align:center}.status.visible{display:grid}.status-inner{max-width:460px}.status h2{font:500 clamp(30px,5vw,48px)/1.1 var(--serif);margin:0 0 15px}.status p{font-size:14px;line-height:1.7;color:#d4d0c7}.status button{margin-top:12px}
+    @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:700px){.landing{padding:25px 22px}.landing-content{margin:0;width:100%;padding:30px 0}.landing h1{font-size:clamp(42px,12vw,68px);margin:23px 0 17px}.landing-copy{font-size:14px}.question-page{padding:20px;min-height:100svh}.question-ui{min-height:calc(100svh - 40px)}.exchange{grid-template-columns:1fr;gap:18px;align-content:center;margin:0;max-width:420px;width:100%;justify-self:center}.question-card{justify-self:start;max-width:82%;padding:17px 19px}.answer-card{justify-self:end;width:min(92%,360px);padding:15px}textarea{min-height:90px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="page landing active" id="landing" aria-labelledby="welcomeTitle">
+      <img class="backdrop" src="img2.png" alt="Eren and Mikasa beneath an open sky" />
+      <div class="shade"></div>
+      <div class="landing-content">
+        <div class="crest">A letter beyond the walls</div>
+        <h1 id="welcomeTitle">Since your favorite anime is <em id="animeName">Attack on Titan</em>…</h1>
+        <p class="landing-copy">Let’s see what you remember from the world inside the walls. One question at a time.</p>
+        <button class="start" id="startButton" type="button">Begin the expedition <span>↗</span></button>
+        <p class="privacy">Connect a response sheet before launch. Submitted answers and their submission times will be saved there.</p>
+      </div>
+    </section>
+    <section class="page question-page" id="questionPage" aria-label="Attack on Titan questions">
+      <img class="backdrop" src="img2.png" alt="Eren and Mikasa beneath an open sky" />
+      <div class="shade"></div>
+      <div class="question-ui">
+        <div class="exchange">
+          <article class="question-card"><p class="kicker">A question for you</p><h2 class="question-text" id="questionText">What am I to you?</h2></article>
+          <form class="answer-card" id="answerForm">
+            <label for="answerText">Your answer</label>
+            <textarea id="answerText" maxlength="1200" placeholder="Write your answer…" required></textarea>
+            <div class="submit-row"><button class="submit" id="submitButton" type="submit">Submit answer&nbsp; ↗</button></div>
+          </form>
+        </div>
+      </div>
+      <div class="status" id="completeStatus" role="status" aria-live="polite"><div class="status-inner"><h2>Answer sealed.</h2><p>Your answer has been sent. The next question is ready.</p><button class="start" id="nextButton" type="button">Next question <span>↗</span></button></div></div>
+      <div class="status" id="setupStatus" role="status" aria-live="polite"><div class="status-inner"><h2>Not connected yet</h2><p>This page needs the Google Apps Script web app URL in <code>index.html</code> before it can save answers remotely. Please connect the response sheet before collecting submissions.</p><button class="start" id="backButton" type="button">Return <span>↗</span></button></div></div>
+    </section>
+  </main>
+  <script>
+    // Paste the deployed Apps Script web app URL here. Until then, submissions stay disabled.
+    const SHEETS_WEB_APP_URL = '';
+    const questionDeck = [
+      'What am I to you?',
+      'Which vow did Eren make after seeing the outside world?',
+      'What does freedom mean to you in the world of Attack on Titan?',
+      'Which member of the Scout Regiment would you trust most, and why?',
+      'What choice would you make if you stood before the walls?',
+      'Which Titan power would you want to understand best?',
+      'What moment changed how you saw Reiner?',
+      'Would you have joined the Scouts or stayed inside the walls?',
+      'Which scene from the series stayed with you the longest?',
+      'What would you ask Armin about the world beyond the sea?',
+      'Who showed the greatest courage when everything seemed lost?',
+      'What would you protect if you had one chance to change the story?',
+      'Which squad would you choose for a mission beyond the walls?',
+      'What does the Wings of Freedom symbol mean to you?',
+      'Which character surprised you the most as the story unfolded?',
+      'If you could change one decision in the story, what would it be?',
+      'What would you say to someone who had lost hope inside the walls?',
+      'Which mystery would you have tried to uncover first?',
+      'Would you choose the truth if it came at a great cost?',
+      'What does loyalty look like in a world at war?'
+    ];
+    const pages = { landing: document.querySelector('#landing'), questions: document.querySelector('#questionPage') };
+    const input = document.querySelector('#answerText');
+    const form = document.querySelector('#answerForm');
+    const submitButton = document.querySelector('#submitButton');
+    const questionText = document.querySelector('#questionText');
+    const completeStatus = document.querySelector('#completeStatus');
+    const setupStatus = document.querySelector('#setupStatus');
+    let turn = Number(sessionStorage.getItem('aot-turn') || 0);
+    let locked = false;
+    let sessionId = sessionStorage.getItem('aot-session-id');
+    if (!sessionId) { sessionId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; sessionStorage.setItem('aot-session-id', sessionId); }
+
+    window.applyAnimeName = (name) => { if (typeof name === 'string' && name.trim()) document.querySelector('#animeName').textContent = name.trim(); };
+    function loadAnimeName() {
+      if (!SHEETS_WEB_APP_URL) return;
+      const callback = `animeConfig${Date.now()}`;
+      window[callback] = (data) => { if (data && data.favoriteAnime) window.applyAnimeName(data.favoriteAnime); delete window[callback]; script.remove(); };
+      const script = document.createElement('script');
+      script.src = `${SHEETS_WEB_APP_URL}?action=config&callback=${callback}`;
+      script.onerror = () => { delete window[callback]; };
+      document.head.append(script);
+    }
+    function showPage(name) { Object.values(pages).forEach((page) => page.classList.remove('active')); pages[name].classList.add('active'); }
+    function setQuestion() { questionText.textContent = questionDeck[turn % questionDeck.length]; }
+    document.querySelector('#startButton').addEventListener('click', () => { showPage('questions'); setQuestion(); input.focus(); });
+    document.querySelector('#backButton').addEventListener('click', () => { setupStatus.classList.remove('visible'); showPage('landing'); });
+    document.querySelector('#nextButton').addEventListener('click', () => {
+      completeStatus.classList.remove('visible');
+      locked = false; form.reset(); input.readOnly = false; submitButton.disabled = false; submitButton.textContent = 'Submit answer  ↗'; setQuestion(); input.focus();
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (locked) return;
+      const answer = input.value.trim();
+      if (!answer) { input.focus(); return; }
+      if (!SHEETS_WEB_APP_URL) { setupStatus.classList.add('visible'); return; }
+      locked = true; input.readOnly = true; submitButton.disabled = true; submitButton.textContent = 'Sealing…';
+      turn += 1; sessionStorage.setItem('aot-turn', String(turn));
+      const payload = new URLSearchParams({ sessionId, question: questionText.textContent, answer });
+      try {
+        await fetch(SHEETS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: payload });
+        submitButton.textContent = 'Answer submitted ✓'; completeStatus.classList.add('visible');
+      } catch (error) {
+        // Stay locked after the first submission attempt to prevent accidental duplicate answers.
+        submitButton.textContent = 'Submission attempted';
+        completeStatus.querySelector('h2').textContent = 'Delivery unconfirmed.';
+        completeStatus.querySelector('p').textContent = 'This answer remains locked and will not be retried. Check the response sheet before continuing.';
+        document.querySelector('#nextButton').hidden = true;
+        completeStatus.classList.add('visible');
+      }
+    });
+    loadAnimeName();
+  </script>
+</body>
+</html>
