@@ -4,7 +4,8 @@ const questions = [
   'The Scouts are calling roll before the gates open. How many Attack on Titan characters can you name before the alarm sounds?',
   'You are Mikasa. A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?',
   'The gate is collapsing. You can save your squad or chase the Titan that took someone you love. Which do you choose, and what will it cost you?',
-  'The battle falls quiet. Eren turns to you as the walls crumble: What am I to you?'
+  'The battle falls quiet. Eren turns to you as the walls crumble: What am I to you?',
+  'Before the expedition ends, tell us: what do you think of the developer who made this site?'
 ];
 
 const landing = document.querySelector('#landing');
@@ -23,7 +24,7 @@ const typedEntries = [];
 let participantId = null;
 let starting = false;
 let draftTimer = null;
-const questionSetVersion = 'expedition-questions-v6';
+const questionSetVersion = 'expedition-questions-v7';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
@@ -77,10 +78,7 @@ function advanceQuestion() {
   locked = false;
   form.reset();
   if (turn >= questions.length) {
-    questionText.textContent = 'The expedition is complete.';
-    input.disabled = true;
-    submitButton.hidden = true;
-    connectionStatus.textContent = 'Your final answer has been submitted.';
+    document.querySelector('#farewellScreen').classList.add('visible');
     return;
   }
   input.readOnly = false;
