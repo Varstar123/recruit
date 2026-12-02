@@ -37,9 +37,11 @@ const statusText = setupStatus.querySelector('p');
 const startButton = document.querySelector('#startButton');
 const landingStatus = document.querySelector('#landingStatus');
 const connectionStatus = document.querySelector('#connectionStatus');
+const typedEntries = [];
 let participantId = null;
 let starting = false;
-const questionSetVersion = 'expedition-questions-v4';
+let draftTimer = null;
+const questionSetVersion = 'expedition-questions-v5';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
@@ -76,6 +78,8 @@ function sessionErrorMessage(error) {
 
 function setQuestion() {
   questionText.textContent = questions[turn % questions.length];
+  const savedEntries = JSON.parse(sessionStorage.getItem(`aot-typed-${turn}`) || '[]');
+  typedEntries.splice(0, typedEntries.length, ...savedEntries);
 }
 
 function setActivePage() {
@@ -100,6 +104,18 @@ function advanceQuestion() {
 
 function responseKey(questionNo) {
   return { participant_id: participantId, session_id: sessionId, question_no: questionNo };
+}
+
+async function saveDraft(questionNo) {
+  if (!supabase || !participantId || locked || typedEntries.length === 0) return;
+  const { error } = await supabase.from('responses').upsert({
+    ...responseKey(questionNo),
+    username: participantLabel(),
+    question: questionText.textContent,
+    typed_text: typedEntries.join(''),
+    status: 'typing'
+  }, { onConflict: 'participant_id,session_id,question_no' });
+  if (error) throw error;
 }
 
 updateStartState();
@@ -143,6 +159,16 @@ document.querySelector('#nextButton').addEventListener('click', () => {
   input.focus();
 });
 
+input.addEventListener('input', (event) => {
+  if (!event.inputType?.startsWith('insert') || !event.data) return;
+  typedEntries.push(event.data);
+  sessionStorage.setItem(`aot-typed-${turn}`, JSON.stringify(typedEntries));
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    saveDraft(turn).catch((error) => console.error('Draft save failed:', error));
+  }, 750);
+});
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (locked) return;
@@ -171,6 +197,7 @@ form.addEventListener('submit', async (event) => {
   input.readOnly = true;
   submitButton.disabled = true;
   submitButton.textContent = 'Sealing…';
+  clearTimeout(draftTimer);
   const questionNo = turn;
 
   try {
@@ -179,7 +206,7 @@ form.addEventListener('submit', async (event) => {
       ...key,
       username: participantLabel(),
       question: questionText.textContent,
-      typed_text: '',
+      typed_text: typedEntries.join(''),
       status: 'typing'
     }, { onConflict: 'participant_id,session_id,question_no' });
     if (draft.error) throw draft.error;
