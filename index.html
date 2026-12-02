@@ -19,7 +19,7 @@
     .crest{font:10px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:#d5c3a0;display:flex;align-items:center;gap:13px}.crest:before{content:"";width:34px;height:1px;background:var(--red-light)}
     .landing h1{font:500 clamp(42px,7.3vw,92px)/1.04 var(--serif);letter-spacing:-.045em;max-width:850px;margin:30px 0 22px;text-wrap:balance}.landing h1 em{font-weight:500;color:#dbb8a6}.landing-copy{font-size:15px;color:#e0dfd7b8;line-height:1.7;margin:0 0 34px;max-width:500px}
     .start{display:inline-flex;align-items:center;gap:28px;padding:16px 22px;background:linear-gradient(135deg,#963a35,#642320);border:1px solid #cb7168;color:#fff3eb;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:inset 0 1px #ffffff25,0 10px 28px #0005;transition:transform .2s,background .2s}.start:hover{transform:translateY(-2px);background:linear-gradient(135deg,#ad4b43,#752c27)}.start span{font-size:18px;line-height:10px}
-    .privacy{margin:24px 0 0;max-width:470px;color:#d6d6cf9c;font:10px/1.6 var(--mono);letter-spacing:.025em}
+    .privacy{margin:16px 0 0;max-width:490px;color:#d6d6cfbb;font:11px/1.65 var(--mono);letter-spacing:.015em}.consent{display:flex;align-items:flex-start;gap:10px;max-width:490px;margin:20px 0 18px;color:#e7e4d9;font-size:12px;line-height:1.55}.consent input{accent-color:var(--red-light);margin-top:3px}.start:disabled{opacity:.48;cursor:not-allowed;transform:none}.username{display:block;max-width:420px;margin:22px 0 0}.username span{display:block;margin-bottom:8px;font:10px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:#e3ddd2}.username input{width:100%;padding:12px 13px;border:1px solid #a3423e;background:#111311e8;color:var(--paper);font:14px Manrope,sans-serif;outline:none}.username input:focus{border-color:var(--red-light)}
     .question-page{place-items:stretch;padding:clamp(22px,5vw,64px)}.question-page .backdrop{object-position:center 42%;filter:saturate(.86) brightness(.83)}.question-page .shade{background:linear-gradient(180deg,#090b0b18 10%,transparent 35%,#090c0c40 100%),linear-gradient(90deg,#0a0d0d2b,transparent 52%,#090d0d29)}
     .question-ui{position:relative;z-index:1;display:grid;place-items:center;width:min(100%,1200px);min-height:calc(100vh - clamp(44px,10vw,128px));margin:auto}
     .question-head{display:flex;justify-content:space-between;align-items:center;font:10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:#f1eee7bb;text-shadow:0 2px 10px #000}.question-head span:last-child{color:#e9c0ac}
@@ -45,8 +45,10 @@
         <div class="crest">A letter beyond the walls</div>
         <h1 id="welcomeTitle">Since your favorite anime is <em id="animeName">Attack on Titan</em>…</h1>
         <p class="landing-copy">Let’s see what you remember from the world inside the walls. One question at a time.</p>
-        <button class="start" id="startButton" type="button">Begin the expedition <span>↗</span></button>
-        <p class="privacy">Connect a response sheet before launch. Submitted answers and their submission times will be saved there.</p>
+        <label class="username"><span>Your username</span><input id="username" maxlength="80" autocomplete="nickname" placeholder="Enter a name to identify your answers" required /></label>
+        <p class="privacy">While you answer, inserted text is sent to the response sheet about once per second. Backspace and deletions are omitted. Your username, question, typed text, final answer, and timestamps are saved.</p>
+        <label class="consent"><input id="consent" type="checkbox" />I understand and agree to share my username and live typed entries along with my submitted answers.</label>
+        <button class="start" id="startButton" type="button" disabled>Begin the expedition <span>↗</span></button>
       </div>
     </section>
     <section class="page question-page" id="questionPage" aria-label="Attack on Titan questions">
@@ -66,9 +68,9 @@
       <div class="status" id="setupStatus" role="status" aria-live="polite"><div class="status-inner"><h2>Not connected yet</h2><p>This page needs the Google Apps Script web app URL in <code>index.html</code> before it can save answers remotely. Please connect the response sheet before collecting submissions.</p><button class="start" id="backButton" type="button">Return <span>↗</span></button></div></div>
     </section>
   </main>
+  <script src="config.js"></script>
   <script>
-    // Paste the deployed Apps Script web app URL here. Until then, submissions stay disabled.
-    const SHEETS_WEB_APP_URL = '';
+    const SHEETS_WEB_APP_URL = window.APP_CONFIG?.sheetsWebAppUrl || '';
     const questionDeck = [
       'What am I to you?',
       'Which vow did Eren make after seeing the outside world?',
@@ -98,6 +100,8 @@
     const questionText = document.querySelector('#questionText');
     const completeStatus = document.querySelector('#completeStatus');
     const setupStatus = document.querySelector('#setupStatus');
+    const typedEntries = [];
+    const usernameInput = document.querySelector('#username');
     let turn = Number(sessionStorage.getItem('aot-turn') || 0);
     let locked = false;
     let sessionId = sessionStorage.getItem('aot-session-id');
@@ -115,11 +119,30 @@
     }
     function showPage(name) { Object.values(pages).forEach((page) => page.classList.remove('active')); pages[name].classList.add('active'); }
     function setQuestion() { questionText.textContent = questionDeck[turn % questionDeck.length]; }
-    document.querySelector('#startButton').addEventListener('click', () => { showPage('questions'); setQuestion(); input.focus(); });
+    const consent = document.querySelector('#consent');
+    usernameInput.value = sessionStorage.getItem('aot-username') || '';
+    function updateStartState() { document.querySelector('#startButton').disabled = !consent.checked || !usernameInput.value.trim(); }
+    consent.addEventListener('change', updateStartState);
+    usernameInput.addEventListener('input', updateStartState);
+    updateStartState();
+    document.querySelector('#startButton').addEventListener('click', () => { if (!consent.checked || !usernameInput.value.trim()) return; sessionStorage.setItem('aot-username', usernameInput.value.trim()); showPage('questions'); setQuestion(); input.focus(); });
     document.querySelector('#backButton').addEventListener('click', () => { setupStatus.classList.remove('visible'); showPage('landing'); });
     document.querySelector('#nextButton').addEventListener('click', () => {
       completeStatus.classList.remove('visible');
-      locked = false; form.reset(); input.readOnly = false; submitButton.disabled = false; submitButton.textContent = 'Submit answer  ↗'; setQuestion(); input.focus();
+      locked = false; typedEntries.length = 0; form.reset(); input.readOnly = false; submitButton.disabled = false; submitButton.textContent = 'Submit answer  ↗'; setQuestion(); input.focus();
+    });
+    let draftTimer;
+    function sendDraft() {
+      if (!SHEETS_WEB_APP_URL || locked || !typedEntries.length) return;
+      const payload = new URLSearchParams({ action: 'draft', sessionId, questionId: String(turn), username: usernameInput.value.trim(), question: questionText.textContent, typed: typedEntries.join('') });
+      fetch(SHEETS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: payload }).catch(() => {});
+    }
+    input.addEventListener('input', (event) => {
+      if (event.inputType && event.inputType.startsWith('insert') && event.data) {
+        typedEntries.push(event.data);
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(sendDraft, 750);
+      }
     });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -128,8 +151,10 @@
       if (!answer) { input.focus(); return; }
       if (!SHEETS_WEB_APP_URL) { setupStatus.classList.add('visible'); return; }
       locked = true; input.readOnly = true; submitButton.disabled = true; submitButton.textContent = 'Sealing…';
+      clearTimeout(draftTimer);
+      const questionId = String(turn);
       turn += 1; sessionStorage.setItem('aot-turn', String(turn));
-      const payload = new URLSearchParams({ sessionId, question: questionText.textContent, answer });
+      const payload = new URLSearchParams({ action: 'submit', sessionId, questionId, username: usernameInput.value.trim(), question: questionText.textContent, typed: typedEntries.join(''), answer });
       try {
         await fetch(SHEETS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: payload });
         submitButton.textContent = 'Answer submitted ✓'; completeStatus.classList.add('visible');

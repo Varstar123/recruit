@@ -15,8 +15,8 @@ The page currently has no connected sheet. This workspace has no Google Sheets s
 2. Select **Web app**.
 3. Set **Execute as** to your account, and choose the access level that allows your website's visitors to submit. Apps Script's public access option may be labelled **Anyone**.
 4. Deploy and copy the web app URL ending in `/exec`.
-5. In `index.html`, set `SHEETS_WEB_APP_URL` to that URL.
+5. Set `sheetsWebAppUrl` in `config.js` to that URL. See [SHEETS_ADMIN_SETUP.md](SHEETS_ADMIN_SETUP.md) for the admin page and keystroke capture setup.
 
-The **Responses** tab records the server-side submission time, an anonymous per-session ID, the question, and the answer. No drafts are sent while typing. The site displays a notice that submitted answers and their submission times are saved.
+The **Responses** tab records username, server-side activity timestamp, session ID, question, inserted text, final answer, and typing/submitted status. Inserted text is sent after about 750 ms without typing; Backspace/deletions are omitted. The page asks visitors for agreement before recording starts.
 
 Keep the Apps Script URL private to this site where practical. Anyone who can access the deployed endpoint can submit rows to the sheet.
