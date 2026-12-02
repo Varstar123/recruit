@@ -5,7 +5,8 @@ const questions = [
   { setup: 'Imagine you are Mikasa in the middle of a rescue mission.', prompt: 'A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?' },
   { setup: 'Imagine the gate has fallen and every second forces a choice.', prompt: 'You can save your squad or chase the Titan that took someone you love. Which do you choose, and what will it cost you?' },
   { setup: 'Imagine you are Mikasa on the battlefield. Eren turns toward you; through the chaos, he asks for the truth he has never dared to ask aloud.', prompt: 'What am I to you?' },
-  { setup: '', prompt: 'What do you think of the developer who made this site?' }
+  { setup: '', prompt: 'What do you think of the developer who made this site?' },
+  { setup: '', prompt: 'Anything else you want to say?' }
 ];
 
 const landing = document.querySelector('#landing');
@@ -24,7 +25,7 @@ const scenePrompt = document.querySelector('#scenePrompt');
 const expeditionAudio = document.querySelector('#expeditionAudio');
 let participantId = null;
 let starting = false;
-const questionSetVersion = 'expedition-questions-v10';
+const questionSetVersion = 'expedition-questions-v11';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
