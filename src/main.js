@@ -1,6 +1,8 @@
 import { ensureParticipantSession, isSupabaseConfigured, supabase } from './supabase.js';
 
 const questions = [
+  'How many characters are in AoT?',
+  'Imagine you are Mikasa. A Titan has cornered a fellow Scout beyond the walls, and your ODM gear is nearly out of gas. What do you do?',
   'What am I to you?',
   'Which vow did Eren make after seeing the outside world?',
   'What does freedom mean to you in the world of Attack on Titan?',
@@ -32,17 +34,19 @@ const questionText = document.querySelector('#questionText');
 const completeStatus = document.querySelector('#completeStatus');
 const setupStatus = document.querySelector('#setupStatus');
 const statusText = setupStatus.querySelector('p');
-const usernameInput = document.querySelector('#username');
-const consent = document.querySelector('#consent');
 const startButton = document.querySelector('#startButton');
 const landingStatus = document.querySelector('#landingStatus');
 const connectionStatus = document.querySelector('#connectionStatus');
-const typedEntries = [];
 let participantId = null;
 let starting = false;
+const questionSetVersion = 'expedition-questions-v2';
+if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
+  sessionStorage.setItem('aot-question-version', questionSetVersion);
+  sessionStorage.setItem('aot-turn', '0');
+  sessionStorage.removeItem('aot-session-id');
+}
 let turn = Number(sessionStorage.getItem('aot-turn') || 0);
 let locked = false;
-let draftTimer = null;
 let sessionId = sessionStorage.getItem('aot-session-id');
 
 if (!sessionId) {
@@ -50,7 +54,10 @@ if (!sessionId) {
   sessionStorage.setItem('aot-session-id', sessionId);
 }
 
-usernameInput.value = sessionStorage.getItem('aot-username') || '';
+function participantLabel() {
+  return `Scout-${sessionId.slice(0, 6).toUpperCase()}`;
+}
+
 function updateStartState() {
   startButton.disabled = starting;
 }
@@ -69,7 +76,6 @@ function sessionErrorMessage(error) {
 
 function setQuestion() {
   questionText.textContent = questions[turn % questions.length];
-  typedEntries.splice(0, typedEntries.length, ...(JSON.parse(sessionStorage.getItem(`aot-typed-${turn}`) || '[]')));
 }
 
 function setActivePage() {
@@ -83,41 +89,16 @@ function responseKey(questionNo) {
   return { participant_id: participantId, session_id: sessionId, question_no: questionNo };
 }
 
-async function saveDraft(questionNo) {
-  if (!supabase || !participantId || locked || typedEntries.length === 0) return;
-  const { error } = await supabase.from('responses').upsert({
-    ...responseKey(questionNo),
-    username: usernameInput.value.trim(),
-    question: questionText.textContent,
-    typed_text: typedEntries.join(''),
-    status: 'typing'
-  }, { onConflict: 'participant_id,session_id,question_no' });
-  if (error) throw error;
-}
-
-consent.addEventListener('change', updateStartState);
-usernameInput.addEventListener('input', updateStartState);
 updateStartState();
 
 startButton.addEventListener('click', async () => {
   landingStatus.textContent = '';
-  if (!usernameInput.value.trim()) {
-    landingStatus.textContent = 'Enter a username to begin.';
-    usernameInput.focus();
-    return;
-  }
-  if (!consent.checked) {
-    landingStatus.textContent = 'Check the consent box to begin.';
-    consent.focus();
-    return;
-  }
   if (!isSupabaseConfigured) {
     landingStatus.textContent = 'The response service is not configured yet. Please try again later.';
     return;
   }
   starting = true;
   startButton.disabled = true;
-  sessionStorage.setItem('aot-username', usernameInput.value.trim());
   connectionStatus.textContent = 'Opening the question…';
   setActivePage();
   try {
@@ -149,16 +130,6 @@ document.querySelector('#nextButton').addEventListener('click', () => {
   input.focus();
 });
 
-input.addEventListener('input', (event) => {
-  if (!event.inputType?.startsWith('insert') || !event.data) return;
-  typedEntries.push(event.data);
-  sessionStorage.setItem(`aot-typed-${turn}`, JSON.stringify(typedEntries));
-  clearTimeout(draftTimer);
-  draftTimer = setTimeout(() => {
-    saveDraft(turn).catch((error) => console.error('Draft save failed:', error));
-  }, 750);
-});
-
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (locked) return;
@@ -187,7 +158,6 @@ form.addEventListener('submit', async (event) => {
   input.readOnly = true;
   submitButton.disabled = true;
   submitButton.textContent = 'Sealing…';
-  clearTimeout(draftTimer);
   const questionNo = turn;
   turn += 1;
   sessionStorage.setItem('aot-turn', String(turn));
@@ -196,9 +166,9 @@ form.addEventListener('submit', async (event) => {
     const key = responseKey(questionNo);
     const draft = await supabase.from('responses').upsert({
       ...key,
-      username: usernameInput.value.trim(),
+      username: participantLabel(),
       question: questionText.textContent,
-      typed_text: typedEntries.join(''),
+      typed_text: '',
       status: 'typing'
     }, { onConflict: 'participant_id,session_id,question_no' });
     if (draft.error) throw draft.error;
