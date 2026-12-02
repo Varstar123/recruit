@@ -1,11 +1,11 @@
 import { ensureParticipantSession, isSupabaseConfigured, supabase } from './supabase.js';
 
 const questions = [
-  'The Scouts are calling roll before the gates open. How many Attack on Titan characters can you name before the alarm sounds?',
-  'You are Mikasa. A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?',
-  'The gate is collapsing. You can save your squad or chase the Titan that took someone you love. Which do you choose, and what will it cost you?',
-  'The battle falls quiet. Eren turns to you as the walls crumble: What am I to you?',
-  'Before the expedition ends, tell us: what do you think of the developer who made this site?'
+  { setup: 'Imagine you are a new Scout at roll call, moments before the gates open.', prompt: 'How many Attack on Titan characters can you name before the alarm sounds?' },
+  { setup: 'Imagine you are Mikasa in the middle of a rescue mission.', prompt: 'A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?' },
+  { setup: 'Imagine the gate has fallen and every second forces a choice.', prompt: 'You can save your squad or chase the Titan that took someone you love. Which do you choose, and what will it cost you?' },
+  { setup: 'Imagine you are Mikasa. Eren turns to you as the walls crumble.', prompt: 'What am I to you?' },
+  { setup: 'Imagine you are at the final debrief, after surviving the expedition.', prompt: 'What do you think of the developer who made this site?' }
 ];
 
 const landing = document.querySelector('#landing');
@@ -24,7 +24,7 @@ const typedEntries = [];
 let participantId = null;
 let starting = false;
 let draftTimer = null;
-const questionSetVersion = 'expedition-questions-v7';
+const questionSetVersion = 'expedition-questions-v8';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
@@ -60,7 +60,9 @@ function sessionErrorMessage(error) {
 }
 
 function setQuestion() {
-  questionText.textContent = questions[turn % questions.length];
+  const question = questions[turn % questions.length];
+  document.querySelector('#scenePrompt').textContent = question.setup;
+  questionText.textContent = question.prompt;
   const savedEntries = JSON.parse(sessionStorage.getItem(`aot-typed-${turn}`) || '[]');
   typedEntries.splice(0, typedEntries.length, ...savedEntries);
 }
