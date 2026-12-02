@@ -3,26 +3,8 @@ import { ensureParticipantSession, isSupabaseConfigured, supabase } from './supa
 const questions = [
   'The Scouts are calling roll before the gates open. How many Attack on Titan characters can you name before the alarm sounds?',
   'You are Mikasa. A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?',
-  'The battle falls quiet. Eren turns to you as the walls crumble: What am I to you?',
-  'Beyond the sea, Eren sees a world larger than any cage. What vow does he make to himself?',
-  'The walls are open, but freedom comes with a price. What does freedom mean to you?',
-  "Your squad is surrounded and time is running out. Which Scout would you trust with everyone's lives, and why?",
-  'The gate is breached. You have one choice: flee, fight, or protect someone. What do you choose?',
-  'One Titan power could change the fate of the mission. Which would you choose, and how would you use it?',
-  "Reiner's secret is finally revealed. What moment makes you see him differently?",
-  'The Scouts are preparing to ride beyond the walls. Do you join them, knowing you may not return?',
-  'When the dust settled, one scene stayed with you. Which moment still haunts or inspires you?',
-  'Armin has seen the world beyond the sea. What is the first thing you ask him?',
-  'Everyone is losing hope. Who steps forward with the greatest courage, and what makes their choice matter?',
-  'You can rewrite one moment before the final battle. What do you change, and who do you save?',
-  'You are sent on a mission beyond the walls. Which squad do you want at your side when the signal flare goes up?',
-  'The Wings of Freedom rise over the battlefield. What do they mean to you when the mission seems impossible?',
-  'A trusted ally makes an unforgivable choice. Which character surprises you most as their true motives emerge?',
-  'You can undo one decision in the story, but every change has a cost. What do you change?',
-  'Someone inside the walls has given up. What would you say to make them stand again?',
-  'There is time to uncover one secret before the expedition. Which mystery do you pursue?',
-  'The truth could save your people or destroy everything you believe. Do you choose to learn it?',
-  'In a world where betrayal can come from anyone, what does loyalty mean to you?'
+  'The gate is collapsing. You can save your squad or chase the Titan that took someone you love. Which do you choose, and what will it cost you?',
+  'The battle falls quiet. Eren turns to you as the walls crumble: What am I to you?'
 ];
 
 const landing = document.querySelector('#landing');
@@ -41,7 +23,7 @@ const typedEntries = [];
 let participantId = null;
 let starting = false;
 let draftTimer = null;
-const questionSetVersion = 'expedition-questions-v5';
+const questionSetVersion = 'expedition-questions-v6';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
@@ -94,6 +76,13 @@ function advanceQuestion() {
   sessionStorage.setItem('aot-turn', String(turn));
   locked = false;
   form.reset();
+  if (turn >= questions.length) {
+    questionText.textContent = 'The expedition is complete.';
+    input.disabled = true;
+    submitButton.hidden = true;
+    connectionStatus.textContent = 'Your final answer has been submitted.';
+    return;
+  }
   input.readOnly = false;
   submitButton.disabled = false;
   submitButton.textContent = 'Submit answer';
