@@ -74,6 +74,46 @@ function playSubmitSound() {
   }
 }
 
+function playExpeditionSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  try {
+    submitAudioContext ||= new AudioContextClass();
+    const context = submitAudioContext;
+    if (context.state === 'suspended') void context.resume();
+
+    const now = context.currentTime;
+    const notes = [
+      { frequency: 196, endFrequency: 392, volume: 0.045, delay: 0 },
+      { frequency: 247, endFrequency: 494, volume: 0.035, delay: 0.07 },
+      { frequency: 294, endFrequency: 587, volume: 0.025, delay: 0.14 }
+    ];
+    for (const note of notes) {
+      const oscillator = context.createOscillator();
+      const filter = context.createBiquadFilter();
+      const gain = context.createGain();
+      const startAt = now + note.delay;
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(note.frequency, startAt);
+      oscillator.frequency.exponentialRampToValueAtTime(note.endFrequency, startAt + 0.38);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(700, startAt);
+      filter.frequency.exponentialRampToValueAtTime(2200, startAt + 0.28);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(note.volume, startAt + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.55);
+      oscillator.connect(filter);
+      filter.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + 0.56);
+    }
+  } catch {
+    // Audio is optional; the expedition should start if audio is unavailable.
+  }
+}
+
 function updateStartState() {
   startButton.disabled = starting;
 }
@@ -126,6 +166,7 @@ function responseKey(questionNo) {
 
 updateStartState();
 submitButton.addEventListener('click', playSubmitSound);
+startButton.addEventListener('click', playExpeditionSound);
 
 startButton.addEventListener('click', async () => {
   landingStatus.textContent = '';
