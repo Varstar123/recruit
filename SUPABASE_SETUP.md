@@ -17,7 +17,7 @@ The publishable key is intended for browser use. Never expose a Supabase secret 
 
 Run [`supabase/schema.sql`](supabase/schema.sql) in Supabase SQL Editor. It creates the response table, participant-only Row Level Security policies, timestamps, and rate limiting for admin code attempts.
 
-In **Authentication > Sign In / Providers**, enable anonymous sign-ins. Participants use an anonymous Supabase Auth identity; RLS restricts browser access to their own responses. The quiz uses an automatically generated Scout ID, saves inserted text while typing (deletions are omitted), and stores the final answer on submission. The landing page discloses this collection. Submitted answers are immutable.
+In **Authentication > Sign In / Providers**, enable anonymous sign-ins. Participants use an anonymous Supabase Auth identity; RLS restricts browser access to their own responses. The quiz uses an automatically generated Scout ID and stores only the final answer on submission. It does not save text while participants type. Submitted answers are immutable.
 
 ## 3. Configure the code-only admin page
 
