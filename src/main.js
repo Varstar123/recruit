@@ -1,11 +1,11 @@
 import { ensureParticipantSession, isSupabaseConfigured, supabase } from './supabase.js';
 
 const questions = [
-  { setup: 'Imagine you are a new Scout at roll call, moments before the gates open.', prompt: 'How many Attack on Titan characters can you name before the alarm sounds?' },
+  { setup: '', prompt: 'How many Attack on Titan characters can you name before the alarm sounds?' },
   { setup: 'Imagine you are Mikasa in the middle of a rescue mission.', prompt: 'A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?' },
   { setup: 'Imagine the gate has fallen and every second forces a choice.', prompt: 'You can save your squad or chase the Titan that took someone you love. Which do you choose, and what will it cost you?' },
-  { setup: 'Imagine you are Mikasa. Eren turns to you as the walls crumble.', prompt: 'What am I to you?' },
-  { setup: 'Imagine you are at the final debrief, after surviving the expedition.', prompt: 'What do you think of the developer who made this site?' }
+  { setup: 'Imagine you are Mikasa on the battlefield. Eren turns toward you; through the chaos, he asks for the truth he has never dared to ask aloud.', prompt: 'What am I to you?' },
+  { setup: '', prompt: 'What do you think of the developer who made this site?' }
 ];
 
 const landing = document.querySelector('#landing');
@@ -20,9 +20,11 @@ const statusText = setupStatus.querySelector('p');
 const startButton = document.querySelector('#startButton');
 const landingStatus = document.querySelector('#landingStatus');
 const connectionStatus = document.querySelector('#connectionStatus');
+const scenePrompt = document.querySelector('#scenePrompt');
+const expeditionAudio = document.querySelector('#expeditionAudio');
 let participantId = null;
 let starting = false;
-const questionSetVersion = 'expedition-questions-v9';
+const questionSetVersion = 'expedition-questions-v10';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
@@ -75,43 +77,9 @@ function playSubmitSound() {
 }
 
 function playExpeditionSound() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return;
-
-  try {
-    submitAudioContext ||= new AudioContextClass();
-    const context = submitAudioContext;
-    if (context.state === 'suspended') void context.resume();
-
-    const now = context.currentTime;
-    const notes = [
-      { frequency: 196, endFrequency: 392, volume: 0.045, delay: 0 },
-      { frequency: 247, endFrequency: 494, volume: 0.035, delay: 0.07 },
-      { frequency: 294, endFrequency: 587, volume: 0.025, delay: 0.14 }
-    ];
-    for (const note of notes) {
-      const oscillator = context.createOscillator();
-      const filter = context.createBiquadFilter();
-      const gain = context.createGain();
-      const startAt = now + note.delay;
-      oscillator.type = 'triangle';
-      oscillator.frequency.setValueAtTime(note.frequency, startAt);
-      oscillator.frequency.exponentialRampToValueAtTime(note.endFrequency, startAt + 0.38);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(700, startAt);
-      filter.frequency.exponentialRampToValueAtTime(2200, startAt + 0.28);
-      gain.gain.setValueAtTime(0.0001, startAt);
-      gain.gain.exponentialRampToValueAtTime(note.volume, startAt + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.55);
-      oscillator.connect(filter);
-      filter.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start(startAt);
-      oscillator.stop(startAt + 0.56);
-    }
-  } catch {
-    // Audio is optional; the expedition should start if audio is unavailable.
-  }
+  expeditionAudio.currentTime = 0;
+  const playback = expeditionAudio.play();
+  if (playback) playback.catch(() => {});
 }
 
 function updateStartState() {
@@ -132,7 +100,8 @@ function sessionErrorMessage(error) {
 
 function setQuestion() {
   const question = questions[turn % questions.length];
-  document.querySelector('#scenePrompt').textContent = question.setup;
+  scenePrompt.textContent = question.setup;
+  scenePrompt.hidden = !question.setup;
   questionText.textContent = question.prompt;
 }
 
