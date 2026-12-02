@@ -1,28 +1,28 @@
 import { ensureParticipantSession, isSupabaseConfigured, supabase } from './supabase.js';
 
 const questions = [
-  'How many characters are in AoT?',
-  'Imagine you are Mikasa. A Titan has cornered a fellow Scout beyond the walls, and your ODM gear is nearly out of gas. What do you do?',
-  'What am I to you?',
-  'Which vow did Eren make after seeing the outside world?',
-  'What does freedom mean to you in the world of Attack on Titan?',
-  'Which member of the Scout Regiment would you trust most, and why?',
-  'What choice would you make if you stood before the walls?',
-  'Which Titan power would you want to understand best?',
-  'What moment changed how you saw Reiner?',
-  'Would you have joined the Scouts or stayed inside the walls?',
-  'Which scene from the series stayed with you the longest?',
-  'What would you ask Armin about the world beyond the sea?',
-  'Who showed the greatest courage when everything seemed lost?',
-  'What would you protect if you had one chance to change the story?',
-  'Which squad would you choose for a mission beyond the walls?',
-  'What does the Wings of Freedom symbol mean to you?',
-  'Which character surprised you the most as the story unfolded?',
-  'If you could change one decision in the story, what would it be?',
-  'What would you say to someone who had lost hope inside the walls?',
-  'Which mystery would you have tried to uncover first?',
-  'Would you choose the truth if it came at a great cost?',
-  'What does loyalty look like in a world at war?'
+  'The Scouts are calling roll before the gates open. How many Attack on Titan characters can you name before the alarm sounds?',
+  'You are Mikasa. A Titan has cornered a Scout beyond the walls. Your blades are cracked, your gas is nearly gone, and Eren is calling from the opposite direction. What do you do?',
+  'The battle falls quiet. Eren turns to you as the walls crumble: What am I to you?',
+  'Beyond the sea, Eren sees a world larger than any cage. What vow does he make to himself?',
+  'The walls are open, but freedom comes with a price. What does freedom mean to you?',
+  "Your squad is surrounded and time is running out. Which Scout would you trust with everyone's lives, and why?",
+  'The gate is breached. You have one choice: flee, fight, or protect someone. What do you choose?',
+  'One Titan power could change the fate of the mission. Which would you choose, and how would you use it?',
+  "Reiner's secret is finally revealed. What moment makes you see him differently?",
+  'The Scouts are preparing to ride beyond the walls. Do you join them, knowing you may not return?',
+  'When the dust settled, one scene stayed with you. Which moment still haunts or inspires you?',
+  'Armin has seen the world beyond the sea. What is the first thing you ask him?',
+  'Everyone is losing hope. Who steps forward with the greatest courage, and what makes their choice matter?',
+  'You can rewrite one moment before the final battle. What do you change, and who do you save?',
+  'You are sent on a mission beyond the walls. Which squad do you want at your side when the signal flare goes up?',
+  'The Wings of Freedom rise over the battlefield. What do they mean to you when the mission seems impossible?',
+  'A trusted ally makes an unforgivable choice. Which character surprises you most as their true motives emerge?',
+  'You can undo one decision in the story, but every change has a cost. What do you change?',
+  'Someone inside the walls has given up. What would you say to make them stand again?',
+  'There is time to uncover one secret before the expedition. Which mystery do you pursue?',
+  'The truth could save your people or destroy everything you believe. Do you choose to learn it?',
+  'In a world where betrayal can come from anyone, what does loyalty mean to you?'
 ];
 
 const landing = document.querySelector('#landing');
@@ -39,7 +39,7 @@ const landingStatus = document.querySelector('#landingStatus');
 const connectionStatus = document.querySelector('#connectionStatus');
 let participantId = null;
 let starting = false;
-const questionSetVersion = 'expedition-questions-v2';
+const questionSetVersion = 'expedition-questions-v4';
 if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.setItem('aot-question-version', questionSetVersion);
   sessionStorage.setItem('aot-turn', '0');
@@ -81,6 +81,19 @@ function setQuestion() {
 function setActivePage() {
   landing.classList.remove('active');
   questionPage.classList.add('active');
+  setQuestion();
+  input.focus();
+}
+
+function advanceQuestion() {
+  turn += 1;
+  sessionStorage.setItem('aot-turn', String(turn));
+  locked = false;
+  form.reset();
+  input.readOnly = false;
+  submitButton.disabled = false;
+  submitButton.textContent = 'Submit answer';
+  connectionStatus.textContent = '';
   setQuestion();
   input.focus();
 }
@@ -159,8 +172,6 @@ form.addEventListener('submit', async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = 'Sealing…';
   const questionNo = turn;
-  turn += 1;
-  sessionStorage.setItem('aot-turn', String(turn));
 
   try {
     const key = responseKey(questionNo);
@@ -178,8 +189,7 @@ form.addEventListener('submit', async (event) => {
       status: 'submitted'
     }).match(key).eq('status', 'typing');
     if (submitted.error) throw submitted.error;
-    submitButton.textContent = 'Answer submitted ✓';
-    completeStatus.classList.add('visible');
+    advanceQuestion();
   } catch (error) {
     completeStatus.querySelector('h2').textContent = 'Could not confirm save.';
     completeStatus.querySelector('p').textContent = `This answer is locked to prevent duplicate submissions. Check your connection or ask the admin to verify it. (${error.message})`;
