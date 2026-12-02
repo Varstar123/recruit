@@ -35,8 +35,10 @@ const statusText = setupStatus.querySelector('p');
 const usernameInput = document.querySelector('#username');
 const consent = document.querySelector('#consent');
 const startButton = document.querySelector('#startButton');
+const landingStatus = document.querySelector('#landingStatus');
 const typedEntries = [];
 let participantId = null;
+let starting = false;
 let turn = Number(sessionStorage.getItem('aot-turn') || 0);
 let locked = false;
 let draftTimer = null;
@@ -49,7 +51,7 @@ if (!sessionId) {
 
 usernameInput.value = sessionStorage.getItem('aot-username') || '';
 function updateStartState() {
-  startButton.disabled = !isSupabaseConfigured || !consent.checked || !usernameInput.value.trim();
+  startButton.disabled = starting;
 }
 
 function showSetupMessage(message) {
@@ -90,11 +92,22 @@ usernameInput.addEventListener('input', updateStartState);
 updateStartState();
 
 startButton.addEventListener('click', async () => {
-  if (!isSupabaseConfigured) {
-    showSetupMessage('Supabase is not configured. Add the project URL and publishable key to the deployment environment.');
+  landingStatus.textContent = '';
+  if (!usernameInput.value.trim()) {
+    landingStatus.textContent = 'Enter a username to begin.';
+    usernameInput.focus();
     return;
   }
-  if (!consent.checked || !usernameInput.value.trim()) return;
+  if (!consent.checked) {
+    landingStatus.textContent = 'Check the consent box to begin.';
+    consent.focus();
+    return;
+  }
+  if (!isSupabaseConfigured) {
+    landingStatus.textContent = 'The response service is not configured yet. Please try again later.';
+    return;
+  }
+  starting = true;
   startButton.disabled = true;
   try {
     const session = await ensureParticipantSession();
@@ -102,8 +115,9 @@ startButton.addEventListener('click', async () => {
     sessionStorage.setItem('aot-username', usernameInput.value.trim());
     setActivePage();
   } catch (error) {
-    showSetupMessage(`Could not start a private response session: ${error.message}`);
+    landingStatus.textContent = `Could not connect: ${error.message}`;
   } finally {
+    starting = false;
     updateStartState();
   }
 });
