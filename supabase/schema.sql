@@ -23,6 +23,9 @@ create table if not exists public.responses (
 
 alter table public.responses enable row level security;
 grant select, insert, update on public.responses to authenticated;
+-- The server-only admin API uses Supabase's service_role, which bypasses RLS
+-- but still needs SQL table privileges to read the archive.
+grant select on table public.responses to service_role;
 
 -- Remove objects from the earlier email-based admin setup if it was already applied.
 drop policy if exists "Participants and admins can read responses" on public.responses;
