@@ -31,6 +31,7 @@ if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
 let turn = Number(sessionStorage.getItem('aot-turn') || 0);
 let locked = false;
 let sessionId = sessionStorage.getItem('aot-session-id');
+let submitAudioContext = null;
 
 if (!sessionId) {
   sessionId = crypto.randomUUID();
@@ -39,6 +40,38 @@ if (!sessionId) {
 
 function participantLabel() {
   return `Scout-${sessionId.slice(0, 6).toUpperCase()}`;
+}
+
+function playSubmitSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  try {
+    submitAudioContext ||= new AudioContextClass();
+    const context = submitAudioContext;
+    if (context.state === 'suspended') void context.resume();
+
+    const now = context.currentTime;
+    for (const tone of [
+      { frequency: 520, endFrequency: 260, type: 'triangle', volume: 0.045, length: 0.13 },
+      { frequency: 145, endFrequency: 78, type: 'sine', volume: 0.07, length: 0.1 }
+    ]) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = tone.type;
+      oscillator.frequency.setValueAtTime(tone.frequency, now);
+      oscillator.frequency.exponentialRampToValueAtTime(tone.endFrequency, now + tone.length);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(tone.volume, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + tone.length);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + tone.length + 0.01);
+    }
+  } catch {
+    // Audio is optional; submission must work even if the browser blocks it.
+  }
 }
 
 function updateStartState() {
@@ -92,6 +125,7 @@ function responseKey(questionNo) {
 }
 
 updateStartState();
+submitButton.addEventListener('click', playSubmitSound);
 
 startButton.addEventListener('click', async () => {
   landingStatus.textContent = '';
