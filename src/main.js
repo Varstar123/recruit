@@ -35,6 +35,8 @@ let turn = Number(sessionStorage.getItem('aot-turn') || 0);
 let locked = false;
 let sessionId = sessionStorage.getItem('aot-session-id');
 let submitAudioContext = null;
+let draftSaveTimer = null;
+let draftSaveQueue = Promise.resolve();
 
 if (!sessionId) {
   sessionId = crypto.randomUUID();
@@ -134,9 +136,43 @@ function responseKey(questionNo) {
   return { participant_id: participantId, session_id: sessionId, question_no: questionNo };
 }
 
+function saveTypedDraft(questionNo, text) {
+  draftSaveQueue = draftSaveQueue.catch(() => {}).then(async () => {
+    if (!participantId) {
+      const session = await ensureParticipantSession();
+      participantId = session.user.id;
+    }
+    const result = await supabase.from('responses').upsert({
+      ...responseKey(questionNo),
+      username: participantLabel(),
+      question: questions[questionNo].prompt,
+      typed_text: text,
+      status: 'typing'
+    }, { onConflict: 'participant_id,session_id,question_no' });
+    if (result.error) throw result.error;
+    if (connectionStatus.textContent.startsWith('Live draft could not be saved:')) {
+      connectionStatus.textContent = '';
+    }
+  });
+  return draftSaveQueue;
+}
+
+function scheduleTypedDraftSave() {
+  if (locked || !supabase) return;
+  clearTimeout(draftSaveTimer);
+  const questionNo = turn;
+  const text = input.value;
+  draftSaveTimer = setTimeout(() => {
+    saveTypedDraft(questionNo, text).catch((error) => {
+      connectionStatus.textContent = `Live draft could not be saved: ${error.message}`;
+    });
+  }, 500);
+}
+
 updateStartState();
 submitButton.addEventListener('click', playSubmitSound);
 startButton.addEventListener('click', playExpeditionSound);
+input.addEventListener('input', scheduleTypedDraftSave);
 
 startButton.addEventListener('click', async () => {
   landingStatus.textContent = '';
@@ -202,22 +238,15 @@ form.addEventListener('submit', async (event) => {
   }
 
   locked = true;
+  clearTimeout(draftSaveTimer);
   input.readOnly = true;
   submitButton.disabled = true;
   submitButton.textContent = 'Sealing…';
   const questionNo = turn;
 
   try {
+    await saveTypedDraft(questionNo, answer);
     const key = responseKey(questionNo);
-    const draft = await supabase.from('responses').upsert({
-      ...key,
-      username: participantLabel(),
-      question: questionText.textContent,
-      typed_text: '',
-      status: 'typing'
-    }, { onConflict: 'participant_id,session_id,question_no' });
-    if (draft.error) throw draft.error;
-
     const submitted = await supabase.from('responses').update({
       final_answer: answer,
       status: 'submitted'
