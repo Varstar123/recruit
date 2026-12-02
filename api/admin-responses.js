@@ -35,6 +35,15 @@ export default async function handler(req, res) {
   const { data, error } = await supabase.from('responses')
     .select('id,username,question,typed_text,final_answer,status,updated_at,submitted_at')
     .order('updated_at', { ascending: false }).limit(500);
-  if (error) return respond(res, 503, { error: 'Could not load responses from Supabase.' });
+  if (error) {
+    console.error('Admin response query failed:', error.code, error.message);
+    if (error.code === 'PGRST205' || error.code === '42P01') {
+      return respond(res, 503, { error: 'The responses table is missing. Run supabase/schema.sql in the Supabase SQL Editor, then reload this page.' });
+    }
+    if (error.status === 401 || error.status === 403 || error.code === 'PGRST301') {
+      return respond(res, 503, { error: 'Supabase rejected the server key. Set the project’s sb_secret_ key as SUPABASE_SECRET_KEY in Vercel, then redeploy.' });
+    }
+    return respond(res, 503, { error: 'Supabase could not read the responses table. Check that supabase/schema.sql was applied and SUPABASE_SECRET_KEY is correct in Vercel.' });
+  }
   return respond(res, 200, { responses: data || [] });
 }

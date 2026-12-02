@@ -36,6 +36,7 @@ const usernameInput = document.querySelector('#username');
 const consent = document.querySelector('#consent');
 const startButton = document.querySelector('#startButton');
 const landingStatus = document.querySelector('#landingStatus');
+const connectionStatus = document.querySelector('#connectionStatus');
 const typedEntries = [];
 let participantId = null;
 let starting = false;
@@ -109,13 +110,15 @@ startButton.addEventListener('click', async () => {
   }
   starting = true;
   startButton.disabled = true;
+  sessionStorage.setItem('aot-username', usernameInput.value.trim());
+  connectionStatus.textContent = 'Opening the question…';
+  setActivePage();
   try {
     const session = await ensureParticipantSession();
     participantId = session.user.id;
-    sessionStorage.setItem('aot-username', usernameInput.value.trim());
-    setActivePage();
+    connectionStatus.textContent = '';
   } catch (error) {
-    landingStatus.textContent = `Could not connect: ${error.message}`;
+    connectionStatus.textContent = `The question is ready, but answers cannot be saved yet: ${error.message}`;
   } finally {
     starting = false;
     updateStartState();
@@ -155,7 +158,7 @@ form.addEventListener('submit', async (event) => {
   const answer = input.value.trim();
   if (!answer) { input.focus(); return; }
   if (!supabase || !participantId) {
-    showSetupMessage('Your secure session is unavailable. Return to the start and try again.');
+    connectionStatus.textContent = 'Your answer is still on this screen, but cannot be submitted until the response service connects. Please try again shortly.';
     return;
   }
 
