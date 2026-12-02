@@ -60,6 +60,13 @@ function showSetupMessage(message) {
   setupStatus.classList.add('visible');
 }
 
+function sessionErrorMessage(error) {
+  if (error?.code === 'anonymous_provider_disabled' || /anonymous.*sign.?in.*disabled/i.test(error?.message || '')) {
+    return 'Anonymous sign-ins are disabled in Supabase. In Authentication → Sign In / Providers, enable Anonymous sign-ins, then press Submit again. Your answer will stay on this screen.';
+  }
+  return `Could not connect to the response service: ${error?.message || 'unknown error'}. Your answer will stay on this screen; press Submit to retry.`;
+}
+
 function setQuestion() {
   questionText.textContent = questions[turn % questions.length];
   typedEntries.splice(0, typedEntries.length, ...(JSON.parse(sessionStorage.getItem(`aot-typed-${turn}`) || '[]')));
@@ -118,7 +125,7 @@ startButton.addEventListener('click', async () => {
     participantId = session.user.id;
     connectionStatus.textContent = '';
   } catch (error) {
-    connectionStatus.textContent = `The question is ready, but answers cannot be saved yet: ${error.message}`;
+    connectionStatus.textContent = sessionErrorMessage(error);
   } finally {
     starting = false;
     updateStartState();
@@ -157,9 +164,23 @@ form.addEventListener('submit', async (event) => {
   if (locked) return;
   const answer = input.value.trim();
   if (!answer) { input.focus(); return; }
-  if (!supabase || !participantId) {
-    connectionStatus.textContent = 'Your answer is still on this screen, but cannot be submitted until the response service connects. Please try again shortly.';
+  if (!supabase) {
+    connectionStatus.textContent = 'The response service is not configured. Your answer will stay on this screen.';
     return;
+  }
+
+  if (!participantId) {
+    submitButton.disabled = true;
+    connectionStatus.textContent = 'Connecting to the response service…';
+    try {
+      const session = await ensureParticipantSession();
+      participantId = session.user.id;
+      connectionStatus.textContent = '';
+    } catch (error) {
+      connectionStatus.textContent = sessionErrorMessage(error);
+      submitButton.disabled = false;
+      return;
+    }
   }
 
   locked = true;
