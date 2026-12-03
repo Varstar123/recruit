@@ -116,9 +116,12 @@ function setQuestion() {
 
 function setActivePage() {
   landing.classList.remove('active');
-  questionPage.classList.add('active');
+  questionPage.classList.add('active', 'arriving');
   setQuestion();
-  input.focus();
+  window.setTimeout(() => {
+    questionPage.classList.remove('arriving');
+    input.focus();
+  }, 2000);
 }
 
 function advanceQuestion() {
