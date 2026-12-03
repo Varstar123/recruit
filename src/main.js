@@ -33,6 +33,11 @@ if (sessionStorage.getItem('aot-question-version') !== questionSetVersion) {
   sessionStorage.removeItem('aot-session-id');
 }
 let turn = Number(sessionStorage.getItem('aot-turn') || 0);
+if (turn >= questions.length) {
+  turn = 0;
+  sessionStorage.setItem('aot-turn', '0');
+  sessionStorage.removeItem('aot-session-id');
+}
 let locked = false;
 let sessionId = sessionStorage.getItem('aot-session-id');
 let submitAudioContext = null;
