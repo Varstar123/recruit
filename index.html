@@ -5,12 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#111311" />
   <title>Beyond the Walls — An Attack on Titan Question</title>
+  <script>
+    (() => {
+      const updateAccess = () => {
+        const hour = Number(new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(new Date()).find((part) => part.type === 'hour').value);
+        document.documentElement.classList.toggle('access-closed', !(hour >= 22 || hour < 6));
+      };
+      updateAccess();
+      window.setInterval(updateAccess, 30_000);
+      window.addEventListener('focus', updateAccess);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) updateAccess();
+      });
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root{color-scheme:dark;--red:#a3423e;--red-light:#d37a70;--paper:#f1eee7;--mono:'DM Mono',monospace;--serif:'Playfair Display',serif}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101311;color:var(--paper);font-family:Manrope,sans-serif}
+    html.access-closed body>:not(#accessGate){display:none!important}.access-gate{display:none;position:fixed;inset:0;z-index:100;place-items:center;padding:24px;background:#101311;color:var(--paper);text-align:center}.access-gate h1{font:500 clamp(32px,7vw,56px)/1.1 var(--serif);margin:0}.access-gate .crest{justify-content:center;margin-bottom:22px}html.access-closed .access-gate{display:grid!important}
     button,textarea{font:inherit}.page{position:relative;display:none;min-height:100vh;overflow:hidden}.page.active{display:grid}
     .backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.8) brightness(.68)}
     .shade{position:absolute;inset:0;background:linear-gradient(90deg,#090c0ce0 0%,#0b0d0d99 44%,#0b0d0d35 100%),linear-gradient(0deg,#0b0d0dc9,transparent 46%)}
@@ -32,7 +51,7 @@
     .submit-row{display:flex;justify-content:flex-end;margin-top:12px}.submit{border:1px solid var(--red-light);background:linear-gradient(135deg,#913b35,#5c211f);color:#fff1e9;padding:11px 15px;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;box-shadow:inset 0 1px #ffffff20;transition:transform .2s,background .2s}.submit:hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(135deg,#aa4b43,#702925)}.submit:disabled{cursor:default;background:#383a36;border-color:#64645d;color:#e1ded5}
     .question-bottom{display:flex;align-items:end;justify-content:space-between;gap:18px;color:#f1eee7b5;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 10px #000}.turn{color:#e9c0ac}
     .status{position:absolute;z-index:3;inset:0;display:none;place-items:center;padding:24px;background:#080a0ada;backdrop-filter:blur(5px);text-align:center}.status.visible{display:grid}.status-inner{max-width:460px}.status h2{font:500 clamp(30px,5vw,48px)/1.1 var(--serif);margin:0 0 15px}.status p{font-size:14px;line-height:1.7;color:#d4d0c7}.status button{margin-top:12px}
-    .farewell-screen{position:fixed;z-index:20;inset:0;display:none;place-items:center;background:#000;color:#f1eee7;text-align:center}.farewell-screen.visible{display:grid;animation:fade-in .9s ease both}.farewell-screen p{font:500 clamp(30px,6vw,56px)/1.1 var(--serif);letter-spacing:.02em}.orientation-prompt{display:none}
+    .farewell-screen{position:fixed;z-index:20;inset:0;display:none;place-items:center;background:#000;color:#f1eee7;text-align:center}.farewell-screen.visible{display:grid;animation:fade-in .9s ease both}.farewell-screen p{font:500 clamp(30px,6vw,56px)/1.1 var(--serif);letter-spacing:.02em;margin:0 0 12px}.farewell-credit{font:12px var(--mono);letter-spacing:.1em;color:#d6c6ae}.orientation-prompt{display:none}
     @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
     @keyframes fade-in{from{opacity:0}to{opacity:1}}
     @media(max-width:700px){.landing{padding:25px 22px}.landing-content{margin:0;width:100%;padding:30px 0}.landing h1{font-size:clamp(42px,12vw,68px);margin:23px 0 17px}.landing-copy{font-size:14px}.question-page{padding:20px;min-height:100svh}.question-ui{min-height:calc(100svh - 40px)}.exchange{grid-template-columns:1fr;gap:18px;align-content:center;margin:0;max-width:420px;width:100%;justify-self:center}.question-card{justify-self:start;max-width:82%;padding:17px 19px}.answer-card{justify-self:end;width:min(92%,360px);padding:15px}textarea{min-height:90px}}
@@ -43,6 +62,9 @@
   </style>
 </head>
 <body>
+  <section class="access-gate" id="accessGate" aria-live="polite">
+    <div><div class="crest">Beyond the Walls</div><h1>Come back at 10 pm</h1></div>
+  </section>
   <main>
     <section class="page landing active" id="landing" aria-labelledby="welcomeTitle">
       <img class="backdrop" src="img3.webp" alt="The Scout Regiment charging into battle" />
@@ -73,7 +95,7 @@
       <div class="status" id="setupStatus" role="status" aria-live="polite"><div class="status-inner"><h2>Not connected yet</h2><p>Supabase is not configured yet. Add your project URL and publishable key, then create the database schema.</p><button class="start" id="backButton" type="button">Return <span>↗</span></button></div></div>
     </section>
   </main>
-  <section class="farewell-screen" id="farewellScreen" aria-live="polite"><p>Thank you.</p></section>
+  <section class="farewell-screen" id="farewellScreen" aria-live="polite"><div><p>Thank you.</p><span class="farewell-credit">sandra ali mazari 👻</span></div></section>
   <aside class="orientation-prompt" role="alert" aria-live="assertive">
     <div class="orientation-icon" aria-hidden="true">↻</div>
     <strong>Rotate your phone</strong>
