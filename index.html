@@ -5,12 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#111311" />
   <title>Beyond the Walls — An Attack on Titan Question</title>
+  <script>
+    (() => {
+      const updateAccess = () => {
+        const hour = Number(new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(new Date()).find((part) => part.type === 'hour').value);
+        document.documentElement.classList.toggle('access-closed', !(hour >= 22 || hour < 6));
+      };
+      updateAccess();
+      window.setInterval(updateAccess, 30_000);
+      window.addEventListener('focus', updateAccess);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) updateAccess();
+      });
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root{color-scheme:dark;--red:#a3423e;--red-light:#d37a70;--paper:#f1eee7;--mono:'DM Mono',monospace;--serif:'Playfair Display',serif}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101311;color:var(--paper);font-family:Manrope,sans-serif}
+    html.access-closed body>:not(#accessGate){display:none!important}.access-gate{display:none;position:fixed;inset:0;z-index:100;place-items:center;padding:24px;background:#101311;color:var(--paper);text-align:center}.access-gate h1{font:500 clamp(32px,7vw,56px)/1.1 var(--serif);margin:0}.access-gate .crest{justify-content:center;margin-bottom:22px}html.access-closed .access-gate{display:grid!important}
     button,textarea{font:inherit}.page{position:relative;display:none;min-height:100vh;overflow:hidden}.page.active{display:grid}
     .backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.8) brightness(.68)}
     .shade{position:absolute;inset:0;background:linear-gradient(90deg,#090c0ce0 0%,#0b0d0d99 44%,#0b0d0d35 100%),linear-gradient(0deg,#0b0d0dc9,transparent 46%)}
@@ -46,6 +65,9 @@
   </style>
 </head>
 <body>
+  <section class="access-gate" id="accessGate" aria-live="polite">
+    <div><div class="crest">Beyond the Walls</div><h1>Come back at 10 pm</h1></div>
+  </section>
   <main>
     <section class="page landing active" id="landing" aria-labelledby="welcomeTitle">
       <img class="backdrop" src="img3.webp" alt="The Scout Regiment charging into battle" />
