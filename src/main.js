@@ -23,6 +23,7 @@ const landingStatus = document.querySelector('#landingStatus');
 const connectionStatus = document.querySelector('#connectionStatus');
 const scenePrompt = document.querySelector('#scenePrompt');
 const expeditionAudio = document.querySelector('#expeditionAudio');
+const endingAudio = document.querySelector('#endingAudio');
 let participantId = null;
 let starting = false;
 const questionSetVersion = 'expedition-questions-v11';
@@ -121,7 +122,13 @@ function advanceQuestion() {
   locked = false;
   form.reset();
   if (turn >= questions.length) {
-    document.querySelector('#farewellScreen').classList.add('visible');
+    const farewellScreen = document.querySelector('#farewellScreen');
+    const farewellCredit = farewellScreen.querySelector('.farewell-credit');
+    farewellScreen.classList.add('visible');
+    endingAudio.currentTime = 0;
+    const playback = endingAudio.play();
+    if (playback) playback.catch(() => {});
+    window.setTimeout(() => farewellCredit.classList.add('revealed'), 6000);
     return;
   }
   input.readOnly = false;
