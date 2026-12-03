@@ -128,7 +128,10 @@ function advanceQuestion() {
     endingAudio.currentTime = 0;
     const playback = endingAudio.play();
     if (playback) playback.catch(() => {});
-    window.setTimeout(() => farewellCredit.classList.add('revealed'), 6000);
+    window.setTimeout(() => {
+      farewellCredit.classList.add('revealed');
+      window.setTimeout(() => farewellScreen.classList.add('blackout'), 3900);
+    }, 6000);
     return;
   }
   input.readOnly = false;
